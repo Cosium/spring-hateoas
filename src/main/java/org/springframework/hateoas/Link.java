@@ -23,13 +23,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.util.Assert;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 
 /**
  * Value object for links.
@@ -40,6 +41,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * @author Viliam Durina
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonPropertyOrder({ "rel", "href" })
 @JsonIgnoreProperties(value = { "templated", "template" }, ignoreUnknown = true)
 public class Link implements Serializable {
 
@@ -184,7 +186,10 @@ public class Link implements Serializable {
 	 * Empty constructor required by the marshaling framework.
 	 */
 	protected Link() {
+
 		this.affordances = new ArrayList<>();
+		this.rel = LinkRelation.of("__synthetic__");
+		this.href = "__synthetic__";
 	}
 
 	/**
@@ -249,6 +254,16 @@ public class Link implements Serializable {
 	}
 
 	/**
+	 * Returns a new {@link Link} without any {@link Affordance}s.
+	 *
+	 * @return will never be {@literal null}.
+	 * @since 3.0
+	 */
+	public Link withoutAffordances() {
+		return withAffordances(Collections.emptyList());
+	}
+
+	/**
 	 * Returns the variable names contained in the template.
 	 *
 	 * @return
@@ -287,12 +302,25 @@ public class Link implements Serializable {
 	}
 
 	/**
+	 * Returns whether the links are logically the same, i.e. share all link characteristics but might have different
+	 * affordances attached.
+	 *
+	 * @param other must not be {@literal null}.
+	 * @since 3.0
+	 */
+	public boolean isSameAs(Link other) {
+
+		Assert.notNull(other, "Link must not be null!");
+
+		return withoutAffordances().equals(other.withoutAffordances());
+	}
+
+	/**
 	 * Turns the current template into a {@link Link} by expanding it using the given parameters.
 	 *
 	 * @param arguments
 	 * @return
 	 */
-	@SuppressWarnings("null")
 	public Link expand(Object... arguments) {
 
 		UriTemplate template = this.template;

@@ -15,6 +15,8 @@
  */
 package org.springframework.hateoas.mediatype.hal.forms;
 
+import tools.jackson.databind.json.JsonMapper.Builder;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -22,8 +24,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiFunction;
-import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 import org.springframework.core.ResolvableType;
 import org.springframework.hateoas.AffordanceModel;
@@ -31,10 +33,7 @@ import org.springframework.hateoas.AffordanceModel.PropertyMetadata;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.hateoas.mediatype.hal.HalConfiguration;
 import org.springframework.http.MediaType;
-import org.springframework.lang.Nullable;
 import org.springframework.util.Assert;
-
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * HAL-FORMS specific configuration extension of {@link HalConfiguration}.
@@ -46,9 +45,10 @@ public class HalFormsConfiguration {
 
 	private final HalConfiguration halConfiguration;
 	private final Map<Class<?>, String> patterns;
-	private final Consumer<ObjectMapper> objectMapperCustomizer;
+	private final UnaryOperator<Builder> mapperCustomizer;
 	private final HalFormsOptionsFactory options;
 	private final List<MediaType> mediaTypes;
+	private final boolean defaultSingleTemplate;
 
 	/**
 	 * Creates a new {@link HalFormsConfiguration} backed by a default {@link HalConfiguration}.
@@ -63,25 +63,26 @@ public class HalFormsConfiguration {
 	 * @param halConfiguration must not be {@literal null}.
 	 */
 	public HalFormsConfiguration(HalConfiguration halConfiguration) {
-		this(halConfiguration, new HashMap<>(), new HalFormsOptionsFactory(), __ -> {},
-				Collections.singletonList(MediaTypes.HAL_FORMS_JSON));
+		this(halConfiguration, new HashMap<>(), new HalFormsOptionsFactory(), UnaryOperator.identity(),
+				Collections.singletonList(MediaTypes.HAL_FORMS_JSON), false);
 	}
 
 	private HalFormsConfiguration(HalConfiguration halConfiguration, Map<Class<?>, String> patterns,
-			HalFormsOptionsFactory options, @Nullable Consumer<ObjectMapper> objectMapperCustomizer,
-			List<MediaType> mediaTypes) {
+			HalFormsOptionsFactory options, UnaryOperator<Builder> mapperCustomizer, List<MediaType> mediaTypes,
+			boolean defaultSingleTemplate) {
 
 		Assert.notNull(halConfiguration, "HalConfiguration must not be null!");
 		Assert.notNull(patterns, "Patterns must not be null!");
-		Assert.notNull(objectMapperCustomizer, "ObjectMapper customizer must not be null!");
+		Assert.notNull(mapperCustomizer, "Mapper customizer must not be null!");
 		Assert.notNull(options, "HalFormsSuggests must not be null!");
 		Assert.notNull(mediaTypes, "Media types must not be null!");
 
 		this.halConfiguration = halConfiguration;
 		this.patterns = patterns;
-		this.objectMapperCustomizer = objectMapperCustomizer;
+		this.mapperCustomizer = mapperCustomizer;
 		this.options = options;
 		this.mediaTypes = new ArrayList<>(mediaTypes);
+		this.defaultSingleTemplate = defaultSingleTemplate;
 	}
 
 	/**
@@ -99,23 +100,21 @@ public class HalFormsConfiguration {
 		Map<Class<?>, String> newPatterns = new HashMap<>(patterns);
 		newPatterns.put(type, pattern);
 
-		return new HalFormsConfiguration(halConfiguration, newPatterns, options, objectMapperCustomizer, mediaTypes);
+		return new HalFormsConfiguration(halConfiguration, newPatterns, options, mapperCustomizer, mediaTypes,
+				defaultSingleTemplate);
 	}
 
 	/**
-	 * Register the given {@link Consumer} to apply additional customizations on the {@link ObjectMapper} used to render
-	 * HAL documents.
+	 * Register the given {@link UnaryOperator} to apply additional customizations on the {@link JsonMapper.Builder} used
+	 * to render HAL documents.
 	 *
-	 * @param objectMapperCustomizer must not be {@literal null}.
+	 * @param customizer must not be {@literal null}.
 	 * @return will never be {@literal null}.
 	 */
-	public HalFormsConfiguration withObjectMapperCustomizer(Consumer<ObjectMapper> objectMapperCustomizer) {
+	public HalFormsConfiguration withMapperBuilderCustomizer(UnaryOperator<Builder> customizer) {
 
-		Assert.notNull(objectMapperCustomizer, "ObjectMapper customizer must not be null!");
-
-		return this.objectMapperCustomizer == objectMapperCustomizer //
-				? this //
-				: new HalFormsConfiguration(halConfiguration, patterns, options, objectMapperCustomizer, mediaTypes);
+		return new HalFormsConfiguration(halConfiguration, patterns, options, customizer, mediaTypes,
+				defaultSingleTemplate);
 	}
 
 	/**
@@ -138,23 +137,22 @@ public class HalFormsConfiguration {
 		List<MediaType> newMediaTypes = new ArrayList<>(mediaTypes);
 		newMediaTypes.add(mediaTypes.size() - 1, mediaType);
 
-		return new HalFormsConfiguration(halConfiguration, patterns, options, objectMapperCustomizer, newMediaTypes);
+		return new HalFormsConfiguration(halConfiguration, patterns, options, mapperCustomizer, newMediaTypes,
+				defaultSingleTemplate);
 	}
 
 	/**
-	 * Customizes the given {@link ObjectMapper} with the registered callback.
+	 * Customizes the given {@link JsonMapper} with the registered callback.
 	 *
 	 * @param mapper must not be {@literal null}.
-	 * @return
-	 * @see #withObjectMapperCustomizer(Consumer)
+	 * @return will never be {@literal null}.
+	 * @see #withMapperBuilderCustomizer(UnaryOperator)
 	 */
-	public HalFormsConfiguration customize(ObjectMapper mapper) {
+	public Builder customize(Builder builder) {
 
-		Assert.notNull(mapper, "ObjectMapper must not be null!");
+		Assert.notNull(builder, "Mapper must not be null!");
 
-		objectMapperCustomizer.accept(mapper);
-
-		return this;
+		return mapperCustomizer == null ? builder : mapperCustomizer.apply(builder);
 	}
 
 	/**
@@ -170,7 +168,21 @@ public class HalFormsConfiguration {
 												 BiFunction<PropertyMetadata, AffordanceModel.PropertyCreationContext, HalFormsOptions> creator) {
 
 		return new HalFormsConfiguration(halConfiguration, patterns, options.withOptions(type, property, creator),
-				objectMapperCustomizer, mediaTypes);
+				mapperCustomizer, mediaTypes, defaultSingleTemplate);
+	}
+
+	/**
+	 * Configures whether to use the name {@code default} in case only a single template appears. Defaults to
+	 * {@literal false}. Set this to {@literal true} in case you need the legacy behavior.
+	 *
+	 * @param defaultSingleTemplate
+	 * @return will never be {@literal null}.
+	 * @since 3.0
+	 */
+	public HalFormsConfiguration withDefaultSingleTemplate(boolean defaultSingleTemplate) {
+
+		return new HalFormsConfiguration(halConfiguration, patterns, options, mapperCustomizer, mediaTypes,
+				defaultSingleTemplate);
 	}
 
 	/**
@@ -208,5 +220,16 @@ public class HalFormsConfiguration {
 	 */
 	List<MediaType> getMediaTypes() {
 		return Collections.unmodifiableList(mediaTypes);
+	}
+
+	/**
+	 * Returns whether to default the name of the first template added to a form. Available for backwards-compatibility
+	 * reasons.
+	 *
+	 * @see https://github.com/mamund/hal-forms/issues/82
+	 * @since 3.0
+	 */
+	boolean isDefaultSingleTemplate() {
+		return defaultSingleTemplate;
 	}
 }

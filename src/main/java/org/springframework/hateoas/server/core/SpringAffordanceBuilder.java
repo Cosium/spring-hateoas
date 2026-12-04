@@ -23,6 +23,7 @@ import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.core.ResolvableType;
 import org.springframework.hateoas.Affordance;
 import org.springframework.hateoas.Link;
@@ -31,7 +32,6 @@ import org.springframework.hateoas.QueryParameter;
 import org.springframework.hateoas.mediatype.Affordances;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.lang.Nullable;
 import org.springframework.util.Assert;
 import org.springframework.util.ConcurrentLruCache;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -68,20 +68,6 @@ public class SpringAffordanceBuilder {
 		return AFFORDANCES_CACHE
 				.get(new AffordanceKey(type, method))
 				.apply(Affordances.of(affordanceLink));
-	}
-
-	/**
-	 * Returns the mapping for the given type's method.
-	 *
-	 * @param type must not be {@literal null}.
-	 * @param method must not be {@literal null}.
-	 * @return
-	 * @deprecated since 2.0, use {@link #getUriMapping(Class, Method)} instead.
-	 */
-	@Nullable
-	@Deprecated
-	public static String getMapping(Class<?> type, Method method) {
-		return DISCOVERER.getMapping(type, method);
 	}
 
 	/**

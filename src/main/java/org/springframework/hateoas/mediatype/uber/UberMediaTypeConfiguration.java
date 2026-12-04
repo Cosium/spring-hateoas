@@ -15,18 +15,17 @@
  */
 package org.springframework.hateoas.mediatype.uber;
 
-import java.util.Collections;
+import tools.jackson.databind.JacksonModule;
+
 import java.util.List;
 
+import org.jspecify.annotations.NonNull;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.hateoas.client.LinkDiscoverer;
 import org.springframework.hateoas.config.EnableHypermediaSupport.HypermediaType;
 import org.springframework.hateoas.config.HypermediaMappingInformation;
 import org.springframework.http.MediaType;
-import org.springframework.lang.NonNull;
-
-import com.fasterxml.jackson.databind.Module;
 
 /**
  * Spring configuration for Uber media type support.
@@ -48,7 +47,7 @@ class UberMediaTypeConfiguration implements HypermediaMappingInformation {
 	 */
 	@Override
 	public List<MediaType> getMediaTypes() {
-		return Collections.singletonList(HypermediaType.UBER.getMediaType());
+		return HypermediaType.UBER.getMediaTypes();
 	}
 
 	/*
@@ -57,7 +56,7 @@ class UberMediaTypeConfiguration implements HypermediaMappingInformation {
 	 */
 	@NonNull
 	@Override
-	public Module getJacksonModule() {
-		return new Jackson2UberModule();
+	public JacksonModule getJacksonModule() {
+		return new UberJacksonModule();
 	}
 }

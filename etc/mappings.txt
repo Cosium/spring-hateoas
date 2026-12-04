@@ -1,0 +1,10 @@
+assertj=AssertJ
+jackson-bom=Jackson
+jsonpath=JSONPath
+junit=JUnit
+kotlin=Kotlin
+kotlinx-coroutines=Kotlin Koroutines
+logback=Logback
+lombok=Lombok
+mockk=Mockk
+slf4j=Slf4j

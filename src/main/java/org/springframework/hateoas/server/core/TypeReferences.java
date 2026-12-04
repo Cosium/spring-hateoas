@@ -20,9 +20,9 @@ import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.HashMap;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.core.GenericTypeResolver;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.lang.Nullable;
 import org.springframework.util.Assert;
 
 /**
@@ -61,6 +61,8 @@ public class TypeReferences {
 	 */
 	public static class PagedModelType<T>
 			extends SyntheticParameterizedTypeReference<org.springframework.hateoas.PagedModel<T>> {}
+
+	public static class $$<T> extends SyntheticParameterizedTypeReference<T> {}
 
 	/**
 	 * Special {@link ParameterizedTypeReference} to customize the generic type detection and eventually return a

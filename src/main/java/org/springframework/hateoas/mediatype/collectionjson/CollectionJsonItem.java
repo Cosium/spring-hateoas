@@ -15,30 +15,33 @@
  */
 package org.springframework.hateoas.mediatype.collectionjson;
 
+import tools.jackson.databind.BeanDescription;
+
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.jspecify.annotations.NullUnmarked;
+import org.jspecify.annotations.Nullable;
 import org.springframework.hateoas.Link;
 import org.springframework.hateoas.Links;
 import org.springframework.hateoas.Links.MergeMode;
 import org.springframework.hateoas.mediatype.PropertyUtils;
-import org.springframework.lang.Nullable;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.databind.JavaType;
 
 /**
  * Representation of an "item" in a Collection+JSON document.
  *
  * @author Greg Turnquist
  */
+@NullUnmarked
 final class CollectionJsonItem<T> {
 
 	private @Nullable final String href;
@@ -86,7 +89,7 @@ final class CollectionJsonItem<T> {
 
 	/**
 	 * Create new {@link CollectionJsonItem} by copying attributes and replacing the {@link Links}.
-	 * 
+	 *
 	 * @param links
 	 * @return
 	 */
@@ -97,7 +100,7 @@ final class CollectionJsonItem<T> {
 	/**
 	 * Create new {@link CollectionJsonItem} by copying attributes and replacing the {@literal links} with a
 	 * {@literal self} link.
-	 * 
+	 *
 	 * @return
 	 */
 	CollectionJsonItem<T> withOwnSelfLink() {
@@ -188,21 +191,21 @@ final class CollectionJsonItem<T> {
 	/**
 	 * Generate an object using the deserialized properties and the provided type from the deserializer.
 	 *
-	 * @param javaType - type of the object to create
+	 * @param description must not be {@literal null}.
 	 * @return
 	 */
 	@Nullable
-	Object toRawData(JavaType javaType) {
+	Object toRawData(BeanDescription description) {
 
 		if (this.data.isEmpty()) {
 			return null;
 		}
 
-		if (PRIMITIVE_TYPES.contains(javaType.getRawClass())) {
+		if (PRIMITIVE_TYPES.contains(description.getBeanClass())) {
 			return this.data.get(0).getValue();
 		}
 
-		return PropertyUtils.createObjectFromProperties(javaType.getRawClass(), //
+		return PropertyUtils.createObjectFromProperties(description, //
 				this.data.stream() //
 						.collect(Collectors.toMap(CollectionJsonData::getName, CollectionJsonData::getValue)));
 	}
@@ -210,10 +213,12 @@ final class CollectionJsonItem<T> {
 	@Override
 	public boolean equals(Object o) {
 
-		if (this == o)
+		if (this == o) {
 			return true;
-		if (o == null || getClass() != o.getClass())
+		}
+		if (o == null || getClass() != o.getClass()) {
 			return false;
+		}
 		CollectionJsonItem<?> that = (CollectionJsonItem<?>) o;
 		return Objects.equals(this.href, that.href) && Objects.equals(this.data, that.data)
 				&& Objects.equals(this.links, that.links) && Objects.equals(this.rawData, that.rawData);
@@ -224,6 +229,7 @@ final class CollectionJsonItem<T> {
 		return Objects.hash(this.href, this.data, this.links, this.rawData);
 	}
 
+	@Override
 	public String toString() {
 
 		return "CollectionJsonItem(href=" + this.href + ", data=" + this.data + ", links=" + this.links + ", rawData="

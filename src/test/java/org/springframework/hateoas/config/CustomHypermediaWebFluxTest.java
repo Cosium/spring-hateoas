@@ -17,7 +17,6 @@ package org.springframework.hateoas.config;
 
 import static org.springframework.hateoas.server.reactive.WebFluxLinkBuilder.*;
 import static org.springframework.hateoas.support.CustomHypermediaType.*;
-import static org.springframework.hateoas.support.MappingUtils.*;
 
 import reactor.core.publisher.Mono;
 
@@ -28,8 +27,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.hateoas.EntityModel;
+import org.springframework.hateoas.MappingTestUtils;
+import org.springframework.hateoas.MappingTestUtils.ContextualMapper;
 import org.springframework.hateoas.config.EnableHypermediaSupport.HypermediaType;
 import org.springframework.hateoas.support.CustomHypermediaType;
 import org.springframework.hateoas.support.Employee;
@@ -37,40 +37,45 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.reactive.config.EnableWebFlux;
+import org.springframework.web.reactive.function.client.ExchangeStrategies;
 
 /**
  * @author Greg Turnquist
+ * @author Christoph Strobl
  */
 class CustomHypermediaWebFluxTest {
 
 	WebTestClient testClient;
+	ContextualMapper $ = MappingTestUtils.createMapper();
 
 	@BeforeEach
 	void setUp() {
 
-		AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext();
+		var ctx = new AnnotationConfigApplicationContext();
 		ctx.register(TestConfig.class);
 		ctx.refresh();
 
-		HypermediaWebClientConfigurer webClientConfigurer = ctx.getBean(HypermediaWebClientConfigurer.class);
+		var webClientConfigurer = ctx.getBean(HypermediaWebClientConfigurer.class);
 
 		this.testClient = WebTestClient.bindToApplicationContext(ctx).build() //
 				.mutate() //
-				.exchangeStrategies(
-						it -> it.codecs(inner -> inner.defaultCodecs().configureDefaultCodec(webClientConfigurer.customizer))) //
+				.exchangeStrategies(ExchangeStrategies.builder()
+						.codecs(it -> it.defaultCodecs().configureDefaultCodec(webClientConfigurer.customizer)).build())
 				.build();
 	}
 
 	@Test // #833
 	void getUsingCustomMediaType() throws IOException {
 
-		this.testClient.get().uri("http://localhost/employees/1") //
-				.accept(FRODO_MEDIATYPE) //
-				.exchange() //
-				.expectStatus().isOk() //
-				.expectHeader().contentType(FRODO_MEDIATYPE.toString()) //
-				.expectBody(String.class) //
-				.isEqualTo(read(new ClassPathResource("webflux-frodo.json", getClass())));
+		$.assertDeserializesFile("webflux-frodo.json")
+				.into(testClient.get().uri("http://localhost/employees/1") //
+						.accept(FRODO_MEDIATYPE) //
+						.exchange() //
+						.expectStatus().isOk() //
+						.expectHeader().contentType(FRODO_MEDIATYPE.toString()) //
+						.expectBody(String.class) //
+						.returnResult()
+						.getResponseBody());
 	}
 
 	@Configuration

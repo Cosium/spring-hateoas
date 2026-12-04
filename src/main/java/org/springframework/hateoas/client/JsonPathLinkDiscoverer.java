@@ -24,11 +24,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
+import org.jspecify.annotations.NonNull;
 import org.springframework.hateoas.Link;
 import org.springframework.hateoas.LinkRelation;
 import org.springframework.hateoas.Links;
 import org.springframework.http.MediaType;
-import org.springframework.lang.NonNull;
 import org.springframework.util.Assert;
 
 import com.jayway.jsonpath.InvalidPathException;
@@ -44,7 +44,7 @@ import com.jayway.jsonpath.PathNotFoundException;
 public class JsonPathLinkDiscoverer implements LinkDiscoverer {
 
 	private final String pathTemplate;
-	private final List<MediaType> mediaTypes;
+	protected final List<MediaType> mediaTypes;
 
 	/**
 	 * Creates a new {@link JsonPathLinkDiscoverer} using the given path template supporting the given {@link MediaType}.

@@ -26,7 +26,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-import org.springframework.hateoas.Affordance;
+import org.jspecify.annotations.NullUnmarked;
+import org.jspecify.annotations.Nullable;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.Link;
@@ -37,13 +38,11 @@ import org.springframework.hateoas.PagedModel;
 import org.springframework.hateoas.RepresentationModel;
 import org.springframework.hateoas.mediatype.PropertyUtils;
 import org.springframework.http.HttpMethod;
-import org.springframework.lang.Nullable;
 import org.springframework.util.ObjectUtils;
 import org.springframework.util.StringUtils;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -55,19 +54,19 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * @since 1.0
  */
 @JsonInclude(Include.NON_NULL)
-@JsonIgnoreProperties(ignoreUnknown = true)
+@NullUnmarked
 final class UberData {
 
-	private @Nullable final String id, name, label;
-	private @Nullable final List<LinkRelation> rel;
-	private @Nullable final String url;
-	private @Nullable final UberAction action;
+	private final @Nullable String id, name, label;
+	private final @Nullable List<LinkRelation> rel;
+	private final @Nullable String url;
+	private final @Nullable UberAction action;
 	private final boolean transclude;
-	private @Nullable final String model;
-	private @Nullable final List<String> sending;
-	private @Nullable final List<String> accepting;
-	private @Nullable final Object value;
-	private @Nullable final List<UberData> data;
+	private final @Nullable String model;
+	private final @Nullable List<String> sending;
+	private final @Nullable List<String> accepting;
+	private final @Nullable Object value;
+	private final @Nullable List<UberData> data;
 
 	/**
 	 * Simple scalar types that can be encoded by value, not type.
@@ -81,12 +80,17 @@ final class UberData {
 			Arrays.asList(RepresentationModel.class, EntityModel.class, CollectionModel.class, PagedModel.class));
 
 	@JsonCreator
-	UberData(@JsonProperty("id") @Nullable String id, @JsonProperty("name") @Nullable String name,
-			@JsonProperty("label") @Nullable String label, @JsonProperty("rel") @Nullable List<LinkRelation> rel,
-			@JsonProperty("url") @Nullable String url, @JsonProperty("action") UberAction action,
-			@JsonProperty("transclude") boolean transclude, @JsonProperty("model") @Nullable String model,
+	UberData(@JsonProperty("id") @Nullable String id,
+			@JsonProperty("name") @Nullable String name,
+			@JsonProperty("label") @Nullable String label,
+			@JsonProperty("rel") @Nullable List<LinkRelation> rel,
+			@JsonProperty("url") @Nullable String url,
+			@JsonProperty("action") UberAction action,
+			@JsonProperty("transclude") @Nullable Boolean transclude,
+			@JsonProperty("model") @Nullable String model,
 			@JsonProperty("sending") @Nullable List<String> sending,
-			@JsonProperty("accepting") @Nullable List<String> accepting, @JsonProperty("value") @Nullable Object value,
+			@JsonProperty("accepting") @Nullable List<String> accepting,
+			@JsonProperty("value") @Nullable Object value,
 			@JsonProperty("data") @Nullable List<UberData> data) {
 
 		this.id = id;
@@ -95,7 +99,7 @@ final class UberData {
 		this.rel = rel;
 		this.url = url;
 		this.action = action;
-		this.transclude = transclude;
+		this.transclude = transclude == null ? false : transclude;
 		this.model = model;
 		this.sending = sending;
 		this.accepting = accepting;
@@ -513,7 +517,7 @@ final class UberData {
 
 	/**
 	 * Create new {@link UberData} by copying attributes and replacing {@literal accepting}.
-	 * 
+	 *
 	 * @param accepting
 	 * @return
 	 */
@@ -526,7 +530,7 @@ final class UberData {
 
 	/**
 	 * Create new {@link UberData} by copying attributes and replacing {@literal value}.
-	 * 
+	 *
 	 * @param value
 	 * @return
 	 */
@@ -539,7 +543,7 @@ final class UberData {
 
 	/**
 	 * Create new {@link UberData} by copying attributes and replacing {@literal data}.
-	 * 
+	 *
 	 * @param data
 	 * @return
 	 */
@@ -613,10 +617,12 @@ final class UberData {
 	@Override
 	public boolean equals(Object o) {
 
-		if (this == o)
+		if (this == o) {
 			return true;
-		if (!(o instanceof UberData))
+		}
+		if (!(o instanceof UberData)) {
 			return false;
+		}
 		UberData uberData = (UberData) o;
 		return this.transclude == uberData.transclude && Objects.equals(this.id, uberData.id)
 				&& Objects.equals(this.name, uberData.name) && Objects.equals(this.label, uberData.label)
@@ -671,10 +677,12 @@ final class UberData {
 		@Override
 		public boolean equals(Object o) {
 
-			if (this == o)
+			if (this == o) {
 				return true;
-			if (!(o instanceof LinkAndRels))
+			}
+			if (!(o instanceof LinkAndRels)) {
 				return false;
+			}
 			LinkAndRels that = (LinkAndRels) o;
 			return Objects.equals(this.link, that.link) && Objects.equals(this.rels, that.rels);
 		}
@@ -684,6 +692,7 @@ final class UberData {
 			return Objects.hash(this.link, this.rels);
 		}
 
+		@Override
 		public String toString() {
 			return "UberData.LinkAndRels(link=" + this.link + ", rels=" + this.rels + ")";
 		}
