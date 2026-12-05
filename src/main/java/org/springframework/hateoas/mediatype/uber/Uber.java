@@ -1,5 +1,5 @@
 /*
- * Copyright 2018-2023 the original author or authors.
+ * Copyright 2018-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,8 +18,9 @@ package org.springframework.hateoas.mediatype.uber;
 import java.util.List;
 import java.util.Objects;
 
+import org.jspecify.annotations.NullUnmarked;
+import org.jspecify.annotations.Nullable;
 import org.springframework.hateoas.Links;
-import org.springframework.lang.Nullable;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -34,14 +35,16 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * @since 1.0
  */
 @JsonInclude(Include.NON_NULL)
+@NullUnmarked
 final class Uber {
 
 	private final String version;
-	private final List<UberData> data;
-	private final UberError error;
+	private final @Nullable List<UberData> data;
+	private final @Nullable UberError error;
 
 	@JsonCreator
-	Uber(@JsonProperty("version") String version, @JsonProperty("data") @Nullable List<UberData> data,
+	Uber(@JsonProperty("version") String version,
+			@JsonProperty("data") @Nullable List<UberData> data,
 			@JsonProperty("error") @Nullable UberError error) {
 
 		this.version = version;
@@ -105,11 +108,13 @@ final class Uber {
 		return this.version;
 	}
 
+	@Nullable
 	@JsonProperty
 	public List<UberData> getData() {
 		return this.data;
 	}
 
+	@Nullable
 	@JsonProperty
 	public UberError getError() {
 		return this.error;
@@ -118,12 +123,16 @@ final class Uber {
 	@Override
 	public boolean equals(Object o) {
 
-		if (this == o)
+		if (this == o) {
 			return true;
-		if (!(o instanceof Uber))
+		}
+
+		if (!(o instanceof Uber uber)) {
 			return false;
-		Uber uber = (Uber) o;
-		return Objects.equals(this.version, uber.version) && Objects.equals(this.data, uber.data)
+		}
+
+		return Objects.equals(this.version, uber.version)
+				&& Objects.equals(this.data, uber.data)
 				&& Objects.equals(this.error, uber.error);
 	}
 

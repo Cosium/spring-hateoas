@@ -1,5 +1,5 @@
 /*
- * Copyright 2013-2023 the original author or authors.
+ * Copyright 2013-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,15 +16,14 @@
 package org.springframework.hateoas.mediatype.hal;
 
 import static org.assertj.core.api.Assertions.*;
-import static org.springframework.hateoas.support.MappingUtils.*;
 
 import java.io.IOException;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Link;
-import org.springframework.hateoas.client.LinkDiscoverer;
+import org.springframework.hateoas.MappingTestUtils;
+import org.springframework.hateoas.MappingTestUtils.ContextualMapper;
 import org.springframework.hateoas.client.LinkDiscovererUnitTest;
 
 /**
@@ -35,7 +34,8 @@ import org.springframework.hateoas.client.LinkDiscovererUnitTest;
  */
 class HalLinkDiscovererUnitTest extends LinkDiscovererUnitTest {
 
-	static final LinkDiscoverer discoverer = new HalLinkDiscoverer();
+	HalLinkDiscoverer discoverer = new HalLinkDiscoverer();
+	ContextualMapper $ = MappingTestUtils.createMapper();
 
 	/**
 	 * @see #314
@@ -54,35 +54,44 @@ class HalLinkDiscovererUnitTest extends LinkDiscovererUnitTest {
 	@Test
 	void discoversAllTheLinkAttributes() throws IOException {
 
-		String linkText = read(new ClassPathResource("hal-link.json", getClass()));
+		$.assertFileContent("hal-link.json").satisfies(linkText -> {
 
-		Link expected = Link.valueOf("</customer/1>;" //
-				+ "rel=\"self\";" //
-				+ "hreflang=\"en\";" //
-				+ "media=\"pdf\";" //
-				+ "title=\"pdf customer copy\";" //
-				+ "type=\"portable document\";" //
-				+ "deprecation=\"https://example.com/customers/deprecated\";" //
-				+ "profile=\"my-profile\";" //
-				+ "name=\"my-name\"");
+			var expected = Link.valueOf("</customer/1>;" //
+					+ "rel=\"self\";" //
+					+ "hreflang=\"en\";" //
+					+ "media=\"pdf\";" //
+					+ "title=\"pdf customer copy\";" //
+					+ "type=\"portable document\";" //
+					+ "deprecation=\"https://example.com/customers/deprecated\";" //
+					+ "profile=\"my-profile\";" //
+					+ "name=\"my-name\"");
 
-		assertThat(getDiscoverer().findLinkWithRel(IanaLinkRelations.SELF.value(), linkText)) //
-				.hasValue(expected);
+			assertThat(getDiscoverer().findLinkWithRel(IanaLinkRelations.SELF, linkText)).hasValue(expected);
+		});
+	}
+
+	@Test // GH-2385
+	void detectsEmbeddedLinks() {
+
+		var discoverer = getDiscoverer().inspectEmbeddeds();
+
+		$.assertFileContent("hal-link-discoverer.json").satisfies(it -> {
+
+			assertThat(discoverer.findLinksWithRel("relation", it))
+					.hasSize(3)
+					.extracting(Link::getHref)
+					.containsExactlyInAnyOrder("firstHref", "secondHref", "thirdHref");
+		});
 	}
 
 	@Override
-	protected LinkDiscoverer getDiscoverer() {
+	protected HalLinkDiscoverer getDiscoverer() {
 		return discoverer;
 	}
 
 	@Override
 	protected String getInputString() {
-
-		try {
-			return read(new ClassPathResource("hal-link-discoverer.json", getClass()));
-		} catch (IOException e) {
-			throw new RuntimeException(e);
-		}
+		return $.readFileContent("hal-link-discoverer.json");
 	}
 
 	@Override

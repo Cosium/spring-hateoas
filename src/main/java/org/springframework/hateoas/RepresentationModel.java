@@ -1,5 +1,5 @@
 /*
- * Copyright 2012-2023 the original author or authors.
+ * Copyright 2012-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,7 +25,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.util.Assert;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -39,7 +39,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  */
 public class RepresentationModel<T extends RepresentationModel<? extends T>> {
 
-	private final List<Link> links;
+	// Cannot be final in Jackson 3 as MapperFeature.ALLOW_FINAL_FIELDS_AS_MUTATORS is now false by default
+	private List<Link> links;
 
 	public RepresentationModel() {
 		this.links = new ArrayList<>();
@@ -206,7 +207,7 @@ public class RepresentationModel<T extends RepresentationModel<? extends T>> {
 	 *
 	 * @return
 	 */
-	@JsonProperty("links")
+	@JsonProperty
 	public Links getLinks() {
 		return Links.of(links);
 	}

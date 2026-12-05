@@ -1,5 +1,5 @@
 /*
- * Copyright 2020-2023 the original author or authors.
+ * Copyright 2020-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,17 +21,17 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.Link;
 import org.springframework.hateoas.LinkRelation;
 import org.springframework.hateoas.Links;
-import org.springframework.hateoas.MediaTypes;
 import org.springframework.hateoas.RepresentationModel;
 import org.springframework.hateoas.server.core.EmbeddedWrappers;
-import org.springframework.lang.Nullable;
 import org.springframework.util.Assert;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 
 /**
@@ -47,7 +47,7 @@ public class HalModelBuilder {
 
 	private final EmbeddedWrappers wrappers;
 
-	private Object model;
+	private @Nullable Object model;
 	private Links links = Links.NONE;
 	private final List<Object> embeddeds = new ArrayList<>();
 
@@ -358,7 +358,10 @@ public class HalModelBuilder {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends RepresentationModel<T>> RepresentationModel<T> build() {
-		return (T) new HalRepresentationModel<>(model, embeddeds, links);
+
+		return model == null
+				? (T) new EmbedsOnlyHalRepresentationModel(embeddeds, links)
+				: (T) new HalRepresentationModel<>(model, embeddeds, links);
 	}
 
 	/**
@@ -377,51 +380,93 @@ public class HalModelBuilder {
 		return this;
 	}
 
+	private static class EmbedsOnlyHalRepresentationModel extends CollectionModel<Object> {
+
+		public EmbedsOnlyHalRepresentationModel(List<Object> embeddeds, Links links) {
+
+			super(embeddeds);
+			add(links);
+		}
+	}
+
 	private static class HalRepresentationModel<T> extends EntityModel<T> {
 
-		private final @Nullable T entity;
+		private final T entity;
 		private final List<Object> embeddeds;
 
-		public HalRepresentationModel(@Nullable T entity, List<Object> embeddeds, Links links) {
+		private final EmbeddedCollectionModel embeddedsModel;
+
+		public HalRepresentationModel(T entity, List<Object> embeddeds, Links links) {
 
 			this(entity, embeddeds);
 
 			add(links);
 		}
 
-		private HalRepresentationModel(@Nullable T entity, List<Object> embeddeds) {
+		private HalRepresentationModel(T entity, List<Object> embeddeds) {
 
 			Assert.notNull(embeddeds, "Embedds must not be null!");
 
 			this.entity = entity;
 			this.embeddeds = embeddeds;
+			this.embeddedsModel = new EmbeddedCollectionModel(embeddeds);
 		}
 
 		/*
 		 * (non-Javadoc)
 		 * @see org.springframework.hateoas.EntityModel#getContent()
 		 */
-		@Nullable
 		@Override
 		public T getContent() {
 			return entity;
 		}
 
 		@JsonUnwrapped
-		public CollectionModel<?> getEmbeddeds() {
+		public EmbeddedCollectionModel getEmbeddeds() {
 
-			return new CollectionModel<Object>(embeddeds) {
+			return embeddedsModel;
 
-				/**
-				 * Overriding this to make sure that the marker link added to signal the need for curie-ing is added to the
-				 * outer representation model.
-				 */
-				@Override
-				public CollectionModel<Object> add(Link link) {
-					HalRepresentationModel.this.add(link);
-					return this;
-				}
-			};
+			// return new CollectionModel<Object>(embeddeds) {
+			//
+			// /**
+			// * Overriding this to make sure that the marker link added to signal the need for curie-ing is added to the
+			// * outer representation model.
+			// */
+			// @Override
+			// public CollectionModel<Object> add(Link link) {
+			// HalRepresentationModel.this.add(link);
+			// return this;
+			// }
+			//
+			// @JsonIgnore
+			// @Override
+			// public Links getLinks() {
+			// return super.getLinks();
+			// }
+			// };
+		}
+
+		class EmbeddedCollectionModel extends CollectionModel<Object> {
+
+			public EmbeddedCollectionModel(List<Object> embeddeds) {
+				super(embeddeds);
+			}
+
+			/**
+			 * Overriding this to make sure that the marker link added to signal the need for curie-ing is added to the outer
+			 * representation model.
+			 */
+			@Override
+			public CollectionModel<Object> add(Link link) {
+				HalRepresentationModel.this.add(link);
+				return this;
+			}
+
+			@JsonIgnore
+			@Override
+			public Links getLinks() {
+				return super.getLinks();
+			}
 		}
 	}
 

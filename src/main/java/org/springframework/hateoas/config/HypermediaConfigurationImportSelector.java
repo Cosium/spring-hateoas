@@ -1,5 +1,5 @@
 /*
- * Copyright 2019-2023 the original author or authors.
+ * Copyright 2019-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.BeanFactoryAware;
@@ -46,8 +47,8 @@ class HypermediaConfigurationImportSelector implements ImportSelector, ResourceL
 
 	public static final String SPRING_TEST = "org.springframework.test.web.reactive.server.WebTestClient";
 
-	private ResourceLoader resourceLoader;
-	private ConfigurableBeanFactory beanFactory;
+	private @Nullable ResourceLoader resourceLoader;
+	private @Nullable ConfigurableBeanFactory beanFactory;
 
 	/*
 	 * (non-Javadoc)
@@ -74,12 +75,16 @@ class HypermediaConfigurationImportSelector implements ImportSelector, ResourceL
 	@Override
 	public String[] selectImports(AnnotationMetadata metadata) {
 
+		if (beanFactory == null || resourceLoader == null) {
+			return new String[0];
+		}
+
 		Map<String, Object> attributes = metadata.getAnnotationAttributes(EnableHypermediaSupport.class.getName());
 
 		List<MediaType> types = attributes == null //
 				? Collections.emptyList() //
 				: Arrays.stream((HypermediaType[]) attributes.get("type")) //
-						.map(it -> it.getMediaType()) //
+						.flatMap(it -> it.getMediaTypes().stream()) //
 						.collect(Collectors.toList());
 
 		if (!beanFactory.containsBean("hateoasMediaTypeConfigurer")) {

@@ -1,5 +1,5 @@
 /*
- * Copyright 2012-2023 the original author or authors.
+ * Copyright 2012-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,15 +15,15 @@
  */
 package org.springframework.hateoas.mediatype.hal;
 
-import org.springframework.hateoas.Link;
+import tools.jackson.databind.annotation.JsonDeserialize;
+import tools.jackson.databind.annotation.JsonSerialize;
+
 import org.springframework.hateoas.Links;
 import org.springframework.hateoas.RepresentationModel;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 
 /**
  * Custom mixin to render {@link Link}s in HAL.
@@ -37,7 +37,7 @@ public abstract class RepresentationModelMixin extends RepresentationModel<Repre
 	@Override
 	@JsonProperty("_links")
 	@JsonInclude(Include.NON_EMPTY)
-	@JsonSerialize(using = Jackson2HalModule.HalLinkListSerializer.class)
-	@JsonDeserialize(using = Jackson2HalModule.HalLinkListDeserializer.class)
+	@JsonSerialize(using = HalJacksonModule.HalLinkListSerializer.class)
+	@JsonDeserialize(using = HalJacksonModule.HalLinkListDeserializer.class)
 	public abstract Links getLinks();
 }

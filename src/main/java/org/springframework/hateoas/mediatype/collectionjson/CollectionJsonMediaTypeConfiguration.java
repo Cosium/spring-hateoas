@@ -1,5 +1,5 @@
 /*
- * Copyright 2019-2023 the original author or authors.
+ * Copyright 2019-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,18 +15,17 @@
  */
 package org.springframework.hateoas.mediatype.collectionjson;
 
-import java.util.Collections;
+import tools.jackson.databind.JacksonModule;
+
 import java.util.List;
 
+import org.jspecify.annotations.NonNull;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.hateoas.client.LinkDiscoverer;
 import org.springframework.hateoas.config.EnableHypermediaSupport.HypermediaType;
 import org.springframework.hateoas.config.HypermediaMappingInformation;
 import org.springframework.http.MediaType;
-import org.springframework.lang.NonNull;
-
-import com.fasterxml.jackson.databind.Module;
 
 /**
  * Configuration setup for Collection/JSON.
@@ -48,7 +47,7 @@ class CollectionJsonMediaTypeConfiguration implements HypermediaMappingInformati
 	 */
 	@Override
 	public List<MediaType> getMediaTypes() {
-		return Collections.singletonList(HypermediaType.COLLECTION_JSON.getMediaType());
+		return HypermediaType.COLLECTION_JSON.getMediaTypes();
 	}
 
 	/*
@@ -57,7 +56,7 @@ class CollectionJsonMediaTypeConfiguration implements HypermediaMappingInformati
 	 */
 	@NonNull
 	@Override
-	public Module getJacksonModule() {
-		return new Jackson2CollectionJsonModule();
+	public JacksonModule getJacksonModule() {
+		return new CollectionJsonJacksonModule();
 	}
 }

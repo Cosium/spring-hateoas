@@ -1,5 +1,5 @@
 /*
- * Copyright 2015-2023 the original author or authors.
+ * Copyright 2015-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,10 +15,10 @@
  */
 package org.springframework.hateoas.mediatype.collectionjson;
 
-import org.springframework.hateoas.PagedModel;
-import org.springframework.hateoas.mediatype.collectionjson.Jackson2CollectionJsonModule.CollectionJsonPagedResourcesDeserializer;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import org.springframework.hateoas.PagedModel;
+import org.springframework.hateoas.mediatype.collectionjson.CollectionJsonJacksonModule.CollectionJsonPagedResourcesDeserializer;
 
 /**
  * Jackson 2 mixin to handle {@link PagedModel}.

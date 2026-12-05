@@ -1,5 +1,5 @@
 /*
- * Copyright 2019-2023 the original author or authors.
+ * Copyright 2019-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,6 +15,9 @@
  */
 package org.springframework.hateoas.mediatype.hal.forms;
 
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.json.JsonMapper.Builder;
+
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -24,15 +27,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.hateoas.client.LinkDiscoverer;
 import org.springframework.hateoas.config.HypermediaMappingInformation;
+import org.springframework.hateoas.mediatype.MediaTypeConfigurationCustomizer;
+import org.springframework.hateoas.mediatype.MediaTypeConfigurationFactory;
 import org.springframework.hateoas.mediatype.MessageResolver;
 import org.springframework.hateoas.mediatype.hal.CurieProvider;
 import org.springframework.hateoas.mediatype.hal.HalConfiguration;
-import org.springframework.hateoas.mediatype.hal.Jackson2HalModule;
+import org.springframework.hateoas.mediatype.hal.HalJacksonModule;
 import org.springframework.hateoas.server.core.DelegatingLinkRelationProvider;
 import org.springframework.http.MediaType;
-
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * Spring configuration for HAL Forms support.
@@ -45,22 +47,32 @@ class HalFormsMediaTypeConfiguration implements HypermediaMappingInformation {
 
 	private final DelegatingLinkRelationProvider relProvider;
 	private final ObjectProvider<CurieProvider> curieProvider;
-	private final ObjectProvider<HalFormsConfiguration> halFormsConfiguration;
-	private final ObjectProvider<HalConfiguration> halConfiguration;
+	private final MediaTypeConfigurationFactory<HalFormsConfiguration, ? extends MediaTypeConfigurationCustomizer<HalFormsConfiguration>> configurationFactory;
 	private final MessageResolver resolver;
 	private final AbstractAutowireCapableBeanFactory beanFactory;
 
-	private HalFormsConfiguration resolvedConfiguration;
-
 	public HalFormsMediaTypeConfiguration(DelegatingLinkRelationProvider relProvider,
-			ObjectProvider<CurieProvider> curieProvider, ObjectProvider<HalFormsConfiguration> halFormsConfiguration,
-			ObjectProvider<HalConfiguration> halConfiguration, MessageResolver resolver,
-			AbstractAutowireCapableBeanFactory beanFactory) {
+			ObjectProvider<CurieProvider> curieProvider,
+			ObjectProvider<HalConfiguration> halConfiguration,
+			ObjectProvider<MediaTypeConfigurationCustomizer<HalConfiguration>> halCustomizers,
+			ObjectProvider<HalFormsConfiguration> halFormsConfiguration,
+			ObjectProvider<MediaTypeConfigurationCustomizer<HalFormsConfiguration>> halFormsCustomizers,
+			MessageResolver resolver, AbstractAutowireCapableBeanFactory beanFactory) {
 
 		this.relProvider = relProvider;
 		this.curieProvider = curieProvider;
-		this.halFormsConfiguration = halFormsConfiguration;
-		this.halConfiguration = halConfiguration;
+
+		Supplier<HalFormsConfiguration> defaultConfig = () -> {
+
+			MediaTypeConfigurationFactory<HalConfiguration, ?> customizedHalConfiguration = new MediaTypeConfigurationFactory<>(
+					() -> halConfiguration.getIfAvailable(HalConfiguration::new), halCustomizers);
+
+			return new HalFormsConfiguration(
+					customizedHalConfiguration.getConfiguration());
+		};
+
+		this.configurationFactory = new MediaTypeConfigurationFactory<>(
+				() -> halFormsConfiguration.getIfAvailable(defaultConfig), halFormsCustomizers);
 		this.resolver = resolver;
 		this.beanFactory = beanFactory;
 	}
@@ -71,32 +83,34 @@ class HalFormsMediaTypeConfiguration implements HypermediaMappingInformation {
 	}
 
 	@Bean
-	HalFormsTemplatePropertyWriter halFormsTemplatePropertyWriter() {
+	HalFormsTemplateBuilder halFormsTemplateBuilder() {
 
-		HalFormsConfiguration configuration = getResolvedConfiguration();
-		HalFormsTemplateBuilder builder = new HalFormsTemplateBuilder(configuration, resolver);
+		HalFormsConfiguration configuration = configurationFactory.getConfiguration();
+		return new HalFormsTemplateBuilder(configuration, resolver);
+	}
 
+	@Bean
+	HalFormsTemplatePropertyWriter halFormsTemplatePropertyWriter(HalFormsTemplateBuilder builder) {
 		return new HalFormsTemplatePropertyWriter(builder);
 	}
 
 	/*
 	 * (non-Javadoc)
-	 * @see org.springframework.hateoas.config.HypermediaMappingInformation#configureObjectMapper(com.fasterxml.jackson.databind.ObjectMapper)
+	 * @see org.springframework.hateoas.config.HypermediaMappingInformation#configureJsonMapper(tools.jackson.databind.json.JsonMapper.Builder)
 	 */
 	@Override
-	public ObjectMapper configureObjectMapper(ObjectMapper mapper) {
+	public Builder configureJsonMapper(Builder builder) {
 
-		HalFormsConfiguration halFormsConfig = getResolvedConfiguration();
-		CurieProvider provider = curieProvider.getIfAvailable(() -> CurieProvider.NONE);
+		var halFormsConfig = configurationFactory.getConfiguration();
+		var provider = curieProvider.getIfAvailable(() -> CurieProvider.NONE);
 
-		mapper.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
-		mapper.registerModule(new Jackson2HalFormsModule());
-		mapper.setHandlerInstantiator(new Jackson2HalModule.HalHandlerInstantiator(relProvider, provider,
-				resolver, halFormsConfig.getHalConfiguration(), beanFactory));
+		builder = builder
+				.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+				.addModule(new HalFormsJacksonModule())
+				.handlerInstantiator(new HalJacksonModule.HalHandlerInstantiator(relProvider, provider,
+						resolver, halFormsConfig.getHalConfiguration(), beanFactory));
 
-		halFormsConfig.customize(mapper);
-
-		return mapper;
+		return halFormsConfig.customize(builder);
 	}
 
 	/*
@@ -105,18 +119,15 @@ class HalFormsMediaTypeConfiguration implements HypermediaMappingInformation {
 	 */
 	@Override
 	public List<MediaType> getMediaTypes() {
-		return getResolvedConfiguration().getMediaTypes();
+		return configurationFactory.getConfiguration().getMediaTypes();
 	}
 
+	/**
+	 * For testing purposes.
+	 *
+	 * @return
+	 */
 	HalFormsConfiguration getResolvedConfiguration() {
-
-		Supplier<HalFormsConfiguration> defaultConfig = () -> new HalFormsConfiguration(
-				halConfiguration.getIfAvailable(HalConfiguration::new));
-
-		if (resolvedConfiguration == null) {
-			this.resolvedConfiguration = halFormsConfiguration.getIfAvailable(defaultConfig);
-		}
-
-		return resolvedConfiguration;
+		return configurationFactory.getConfiguration();
 	}
 }

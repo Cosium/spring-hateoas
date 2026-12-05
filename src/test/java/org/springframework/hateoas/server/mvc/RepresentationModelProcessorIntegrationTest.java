@@ -1,5 +1,5 @@
 /*
- * Copyright 2019-2023 the original author or authors.
+ * Copyright 2019-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -24,6 +24,8 @@ import static org.springframework.test.web.servlet.setup.MockMvcBuilders.*;
 
 import lombok.Getter;
 import lombok.Setter;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,9 +52,6 @@ import org.springframework.test.context.web.WebAppConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
-
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
 
 /**
  * @author Greg Turnquist
@@ -161,7 +160,7 @@ public class RepresentationModelProcessorIntegrationTest {
 		public EntityModel<Employee> process(EntityModel<Employee> model) {
 
 			triggered = true;
-			model.add(Link.of("/entity/link", ENTITY_LINK_RELATION));
+			model.add(Link.of("/entity/link", ENTITY_LINK_RELATION).withTitle("Title"));
 			return model;
 		}
 	}
@@ -219,11 +218,11 @@ public class RepresentationModelProcessorIntegrationTest {
 		}
 
 		@Bean
-		ObjectMapper testMapper() {
+		JsonMapper testMapper() {
 
-			ObjectMapper objectMapper = new ObjectMapper();
-			objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
-			return objectMapper;
+			return JsonMapper.builder()
+					.enable(SerializationFeature.INDENT_OUTPUT)
+					.build();
 		}
 	}
 }

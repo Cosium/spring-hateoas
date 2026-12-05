@@ -1,5 +1,5 @@
 /*
- * Copyright 2019-2023 the original author or authors.
+ * Copyright 2019-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -48,7 +48,7 @@ class WebStackImportSelector implements ImportSelector {
 
 		WebStack[] stacks = (WebStack[]) attributes.get("stacks");
 
-		if (stacks.length == 0) {
+		if (stacks == null || stacks.length == 0) {
 			throw new IllegalStateException(String.format(WEB_STACK_MISSING, metadata.getClassName()));
 		}
 

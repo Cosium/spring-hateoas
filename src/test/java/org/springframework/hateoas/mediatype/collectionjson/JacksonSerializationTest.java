@@ -1,5 +1,5 @@
 /*
- * Copyright 2015-2023 the original author or authors.
+ * Copyright 2015-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,39 +15,31 @@
  */
 package org.springframework.hateoas.mediatype.collectionjson;
 
-import static org.assertj.core.api.Assertions.*;
+import tools.jackson.databind.SerializationFeature;
 
 import java.io.IOException;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.hateoas.Link;
 import org.springframework.hateoas.Links;
-import org.springframework.hateoas.support.MappingUtils;
-
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
+import org.springframework.hateoas.MappingTestUtils;
+import org.springframework.hateoas.MappingTestUtils.ContextualMapper;
 
 /**
  * @author Greg Turnquist
+ * @author Oliver Drotbohm
  */
 class JacksonSerializationTest {
 
-	ObjectMapper mapper;
-
-	@BeforeEach
-	void setUp() {
-
-		mapper = new ObjectMapper();
-		mapper.registerModule(new Jackson2CollectionJsonModule());
-		mapper.configure(SerializationFeature.INDENT_OUTPUT, true);
-	}
+	ContextualMapper $ = MappingTestUtils.createMapper(
+			it -> it.addModule(new CollectionJsonJacksonModule()).enable(SerializationFeature.INDENT_OUTPUT));
 
 	@Test
 	void createSimpleCollection() throws IOException {
 
-		CollectionJson<?> collection = new CollectionJson<>().withVersion("1.0").withHref("localhost")
+		var collection = new CollectionJson<>()
+				.withVersion("1.0")
+				.withHref("localhost")
 				.withLinks(Links.of(Link.of("foo").withSelfRel())) //
 				.withItems(new CollectionJsonItem<>() //
 						.withHref("localhost") //
@@ -58,8 +50,6 @@ class JacksonSerializationTest {
 								.withRawData("Yo") //
 								.withLinks(Link.of("localhost/orders").withRel("orders")));
 
-		String actual = mapper.writeValueAsString(collection);
-
-		assertThat(actual).isEqualTo(MappingUtils.read(new ClassPathResource("reference.json", getClass())));
+		$.assertSerializes(collection).intoContentOf("reference.json");
 	}
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright 2012-2023 the original author or authors.
+ * Copyright 2012-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,8 +15,6 @@
  */
 package org.springframework.hateoas.client;
 
-import net.minidev.json.JSONArray;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
@@ -26,11 +24,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
+import org.jspecify.annotations.NonNull;
 import org.springframework.hateoas.Link;
 import org.springframework.hateoas.LinkRelation;
 import org.springframework.hateoas.Links;
 import org.springframework.http.MediaType;
-import org.springframework.lang.NonNull;
 import org.springframework.util.Assert;
 
 import com.jayway.jsonpath.InvalidPathException;
@@ -46,7 +44,7 @@ import com.jayway.jsonpath.PathNotFoundException;
 public class JsonPathLinkDiscoverer implements LinkDiscoverer {
 
 	private final String pathTemplate;
-	private final List<MediaType> mediaTypes;
+	protected final List<MediaType> mediaTypes;
 
 	/**
 	 * Creates a new {@link JsonPathLinkDiscoverer} using the given path template supporting the given {@link MediaType}.
@@ -161,13 +159,13 @@ public class JsonPathLinkDiscoverer implements LinkDiscoverer {
 	 */
 	private Links createLinksFrom(Object parseResult, LinkRelation rel) {
 
-		if (JSONArray.class.isInstance(parseResult)) {
+		if (List.class.isInstance(parseResult)) {
 
-			JSONArray jsonArray = (JSONArray) parseResult;
+			List<?> list = (List<?>) parseResult;
 
-			return jsonArray.stream() //
-					.flatMap(it -> JSONArray.class.isInstance(it) ? ((JSONArray) it).stream() : Stream.of(it)) //
-					.map(it -> extractLink(it, rel)) //
+			return list.stream()
+					.flatMap(it -> List.class.isInstance(it) ? ((List<?>) it).stream() : Stream.of(it))
+					.map(it -> extractLink(it, rel))
 					.collect(Links.collector());
 		}
 

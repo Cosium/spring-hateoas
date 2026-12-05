@@ -1,5 +1,5 @@
 /*
- * Copyright 2019-2023 the original author or authors.
+ * Copyright 2019-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,6 +15,8 @@
  */
 package org.springframework.hateoas.mediatype.hal;
 
+import tools.jackson.databind.json.JsonMapper.Builder;
+
 import java.util.List;
 
 import org.springframework.beans.factory.ObjectProvider;
@@ -24,12 +26,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.hateoas.client.LinkDiscoverer;
 import org.springframework.hateoas.config.HypermediaMappingInformation;
+import org.springframework.hateoas.mediatype.MediaTypeConfigurationCustomizer;
+import org.springframework.hateoas.mediatype.MediaTypeConfigurationFactory;
 import org.springframework.hateoas.mediatype.MessageResolver;
 import org.springframework.hateoas.server.LinkRelationProvider;
 import org.springframework.http.MediaType;
-
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * Spring configuration to set up HAL support.
@@ -42,19 +43,19 @@ public class HalMediaTypeConfiguration implements HypermediaMappingInformation {
 
 	private final LinkRelationProvider relProvider;
 	private final ObjectProvider<CurieProvider> curieProvider;
-	private final ObjectProvider<HalConfiguration> halConfiguration;
+	private final MediaTypeConfigurationFactory<HalConfiguration, ? extends MediaTypeConfigurationCustomizer<HalConfiguration>> configurationFactory;
 	private final @Qualifier("messageResolver") MessageResolver resolver;
 	private final AutowireCapableBeanFactory beanFactory;
 
-	private HalConfiguration resolvedConfiguration;
-
 	public HalMediaTypeConfiguration(LinkRelationProvider relProvider, ObjectProvider<CurieProvider> curieProvider,
-			ObjectProvider<HalConfiguration> halConfiguration, MessageResolver resolver,
-			AutowireCapableBeanFactory beanFactory) {
+			ObjectProvider<HalConfiguration> halConfiguration,
+			ObjectProvider<MediaTypeConfigurationCustomizer<HalConfiguration>> customizers,
+			MessageResolver resolver, AutowireCapableBeanFactory beanFactory) {
 
 		this.relProvider = relProvider;
 		this.curieProvider = curieProvider;
-		this.halConfiguration = halConfiguration;
+		this.configurationFactory = new MediaTypeConfigurationFactory<>(
+				() -> halConfiguration.getIfAvailable(HalConfiguration::new), customizers);
 		this.resolver = resolver;
 		this.beanFactory = beanFactory;
 	}
@@ -70,39 +71,23 @@ public class HalMediaTypeConfiguration implements HypermediaMappingInformation {
 	 */
 	@Override
 	public List<MediaType> getMediaTypes() {
-		return getResolvedConfiguration().getMediaTypes();
+		return configurationFactory.getConfiguration().getMediaTypes();
 	}
 
 	/*
 	 * (non-Javadoc)
-	 * @see org.springframework.hateoas.config.HypermediaMappingInformation#configureObjectMapper(com.fasterxml.jackson.databind.ObjectMapper)
+	 * @see org.springframework.hateoas.config.HypermediaMappingInformation#configureJsonMapper(tools.jackson.databind.json.JsonMapper.Builder)
 	 */
 	@Override
-	public ObjectMapper configureObjectMapper(ObjectMapper mapper) {
+	public Builder configureJsonMapper(Builder builder) {
 
-		HalConfiguration halConfiguration = getResolvedConfiguration();
+		HalConfiguration halConfiguration = configurationFactory.getConfiguration();
 
-		mapper.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
-		mapper.registerModule(new Jackson2HalModule());
-		mapper.setHandlerInstantiator(new Jackson2HalModule.HalHandlerInstantiator(relProvider,
-				curieProvider.getIfAvailable(() -> CurieProvider.NONE), resolver, halConfiguration, beanFactory));
+		var prepared = builder
+				.addModule(new HalJacksonModule())
+				.handlerInstantiator(new HalJacksonModule.HalHandlerInstantiator(relProvider,
+						curieProvider.getIfAvailable(() -> CurieProvider.NONE), resolver, halConfiguration, beanFactory));
 
-		halConfiguration.customize(mapper);
-
-		return mapper;
-	}
-
-	/**
-	 * Lookup and cache the {@link HalConfiguration} instance to be used.
-	 *
-	 * @return will never be {@literal null}.
-	 */
-	private HalConfiguration getResolvedConfiguration() {
-
-		if (resolvedConfiguration == null) {
-			this.resolvedConfiguration = halConfiguration.getIfAvailable(HalConfiguration::new);
-		}
-
-		return resolvedConfiguration;
+		return halConfiguration.customize(prepared);
 	}
 }

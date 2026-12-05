@@ -1,5 +1,5 @@
 /*
- * Copyright 2019-2023 the original author or authors.
+ * Copyright 2019-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,6 +15,8 @@
  */
 package org.springframework.hateoas.mediatype.hal;
 
+import tools.jackson.databind.json.JsonMapper;
+
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -28,10 +30,7 @@ import org.springframework.hateoas.client.TraversonDefaults;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.http.converter.StringHttpMessageConverter;
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
-
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 
 /**
  * Traverson defaults to support HAL.
@@ -40,7 +39,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  */
 class HalTraversonDefaults implements TraversonDefaults {
 
-	private static final List<MediaType> HAL_FLAVORS = Collections.singletonList(MediaTypes.HAL_JSON);
+	private static final List<MediaType> HAL_FLAVORS = List.of(MediaTypes.HAL_JSON, MediaTypes.VND_HAL_JSON,
+			MediaTypes.HAL_FORMS_JSON);
 
 	/*
 	 * (non-Javadoc)
@@ -70,8 +70,8 @@ class HalTraversonDefaults implements TraversonDefaults {
 	@Override
 	public List<LinkDiscoverer> getLinkDiscoverers(Collection<MediaType> mediaTypes) {
 
-		return mediaTypes.stream().anyMatch(it -> it.isCompatibleWith(MediaTypes.HAL_JSON)) //
-				? Collections.singletonList(new HalLinkDiscoverer()) //
+		return mediaTypes.stream().anyMatch(it -> HAL_FLAVORS.stream().anyMatch(it::isCompatibleWith)) //
+				? List.of(new HalLinkDiscoverer()) //
 				: Collections.emptyList();
 	}
 
@@ -82,16 +82,13 @@ class HalTraversonDefaults implements TraversonDefaults {
 	 */
 	private static HttpMessageConverter<?> getHalConverter(List<MediaType> halFlavours) {
 
-		ObjectMapper mapper = new ObjectMapper();
-		mapper.registerModule(new Jackson2HalModule());
-		mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+		var mapper = JsonMapper.builder()
+				.addModule(new HalJacksonModule())
+				.build();
 
-		MappingJackson2HttpMessageConverter converter = new MappingJackson2HttpMessageConverter();
-
-		converter.setObjectMapper(mapper);
+		var converter = new JacksonJsonHttpMessageConverter(mapper);
 		converter.setSupportedMediaTypes(halFlavours);
 
 		return converter;
 	}
-
 }

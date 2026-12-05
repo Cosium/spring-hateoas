@@ -1,5 +1,5 @@
 /*
- * Copyright 2019-2023 the original author or authors.
+ * Copyright 2019-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,8 +20,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.MessageSourceResolvable;
-import org.springframework.hateoas.Affordance;
 import org.springframework.hateoas.AffordanceModel.InputPayloadMetadata;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Link;
@@ -29,8 +30,6 @@ import org.springframework.hateoas.MediaTypes;
 import org.springframework.hateoas.RepresentationModel;
 import org.springframework.hateoas.mediatype.MessageResolver;
 import org.springframework.http.HttpMethod;
-import org.springframework.lang.NonNull;
-import org.springframework.lang.Nullable;
 import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
 
@@ -38,18 +37,20 @@ class HalFormsTemplateBuilder {
 
 	private final MessageResolver resolver;
 	private final HalFormsPropertyFactory factory;
+	private final HalFormsConfiguration configuration;
 
 	public HalFormsTemplateBuilder(HalFormsConfiguration configuration, MessageResolver resolver) {
 
 		this.resolver = resolver;
 		this.factory = new HalFormsPropertyFactory(configuration, resolver);
+		this.configuration = configuration;
 	}
 
 	/**
 	 * Extract template details from a {@link RepresentationModel}'s {@link Affordance}s.
 	 *
-	 * @param resource
-	 * @return
+	 * @param resource must not be {@literal null}.
+	 * @return will never be {@literal null}.
 	 */
 	public Map<String, HalFormsTemplate> findTemplates(RepresentationModel<?> resource) {
 
@@ -77,7 +78,10 @@ class HalFormsTemplateBuilder {
 					}
 
 					template = applyTo(template, TemplateTitle.of(it, templates.isEmpty()));
-					templates.put(templates.isEmpty() ? "default" : it.getName(), template);
+
+					var name = templates.isEmpty() && configuration.isDefaultSingleTemplate() ? "default" : it.getName();
+
+					templates.put(name, template);
 				});
 
 		return templates;
@@ -108,13 +112,13 @@ class HalFormsTemplateBuilder {
 			return new TemplateTitle(affordance, soleTemplate);
 		}
 
+
 		/*
 		 * (non-Javadoc)
 		 * @see org.springframework.context.MessageSourceResolvable#getCodes()
 		 */
-		@NonNull
 		@Override
-		public String[] getCodes() {
+		public String @NonNull[] getCodes() {
 
 			Stream<String> seed = Stream.concat(//
 					Stream.of(affordance.getName()), //

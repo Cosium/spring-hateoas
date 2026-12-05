@@ -1,5 +1,5 @@
 /*
- * Copyright 2015-2023 the original author or authors.
+ * Copyright 2015-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,6 +15,8 @@
  */
 package org.springframework.hateoas.config;
 
+import tools.jackson.databind.json.JsonMapper;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -24,6 +26,8 @@ import java.util.Optional;
 import java.util.Properties;
 import java.util.stream.Collectors;
 
+import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.PropertiesFactoryBean;
@@ -44,14 +48,11 @@ import org.springframework.hateoas.server.core.DefaultLinkRelationProvider;
 import org.springframework.hateoas.server.core.DelegatingLinkRelationProvider;
 import org.springframework.hateoas.server.core.EvoInflectorLinkRelationProvider;
 import org.springframework.http.MediaType;
-import org.springframework.lang.Nullable;
 import org.springframework.plugin.core.OrderAwarePluginRegistry;
 import org.springframework.plugin.core.PluginRegistry;
 import org.springframework.plugin.core.config.EnablePluginRegistries;
 import org.springframework.plugin.core.support.PluginRegistryFactoryBean;
 import org.springframework.util.ClassUtils;
-
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * Common HATEOAS specific configuration.
@@ -76,12 +77,12 @@ public class HateoasConfiguration {
 	}
 
 	@Bean
-	WebConverters hypermediaWebMvcConverters(ObjectProvider<ObjectMapper> mapper,
+	WebConverters hypermediaWebMvcConverters(ObjectProvider<JsonMapper> mapper,
 			List<HypermediaMappingInformation> information, Optional<HypermediaMappingInformationComparator> comparator) {
 
 		comparator.ifPresent(information::sort);
 
-		return WebConverters.of(mapper.getIfUnique(ObjectMapper::new), information);
+		return WebConverters.of(mapper.getIfUnique(JsonMapper::new), information);
 	}
 
 	// RelProvider
@@ -107,13 +108,13 @@ public class HateoasConfiguration {
 	}
 
 	@Bean
-	OrderAwarePluginRegistry<LinkRelationProvider, LookupContext> relProviderPluginRegistry(ApplicationContext context) {
+	OrderAwarePluginRegistry<LinkRelationProvider, LookupContext> relProviderPluginRegistry(
+			ListableBeanFactory beanFactory) {
 
 		PluginRegistryFactoryBean<LinkRelationProvider, LookupContext> factory = new PluginRegistryFactoryBean<>();
-		factory.setApplicationContext(context);
+		factory.setBeanFactory(beanFactory);
 		factory.setType(LinkRelationProvider.class);
 		factory.setExclusions(new Class[] { DelegatingLinkRelationProvider.class });
-		factory.afterPropertiesSet();
 
 		return factory.getObject();
 	}

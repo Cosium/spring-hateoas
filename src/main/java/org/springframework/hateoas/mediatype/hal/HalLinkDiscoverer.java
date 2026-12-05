@@ -1,5 +1,5 @@
 /*
- * Copyright 2013-2023 the original author or authors.
+ * Copyright 2013-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -23,24 +23,47 @@ import org.springframework.hateoas.MediaTypes;
 import org.springframework.hateoas.client.JsonPathLinkDiscoverer;
 import org.springframework.hateoas.client.LinkDiscoverer;
 import org.springframework.http.MediaType;
+import org.springframework.util.Assert;
 
 /**
- * {@link LinkDiscoverer} implementation based on HAL link structure.
+ * {@link org.springframework.hateoas.client.LinkDiscoverer} implementation based on HAL link structure.
  *
  * @author Oliver Gierke
  * @author Greg Turnquist
  */
 public class HalLinkDiscoverer extends JsonPathLinkDiscoverer {
 
+	private static final String PATH = "_links..['%s']";
+	private static final String JSON_PATH = "$." + PATH;
+	private static final String RECURSIVE_JSON_PATH = "$.." + PATH;
+
 	/**
 	 * Constructor for {@link MediaTypes#HAL_JSON}.
 	 */
 	public HalLinkDiscoverer() {
-		this(MediaTypes.HAL_JSON);
+		this(MediaTypes.HAL_JSON, MediaTypes.VND_HAL_JSON);
 	}
 
 	protected HalLinkDiscoverer(MediaType... mediaTypes) {
-		super("$._links..['%s']", mediaTypes);
+		super(JSON_PATH, mediaTypes);
+	}
+
+	/**
+	 * Creates a new {@link LinkDiscoverer} that looks up HAL links in the document recursively. In other words, it also
+	 * finds ones contained in the {@code _embedded} clause.
+	 *
+	 * @return will never be {@literal null}.
+	 * @since 3.0
+	 */
+	public LinkDiscoverer inspectEmbeddeds() {
+
+		return new JsonPathLinkDiscoverer(RECURSIVE_JSON_PATH, mediaTypes.toArray(MediaType[]::new)) {
+
+			@Override
+			protected Link extractLink(Object element, LinkRelation rel) {
+				return HalLinkDiscoverer.this.extractLink(element, rel);
+			}
+		};
 	}
 
 	/*
@@ -55,9 +78,12 @@ public class HalLinkDiscoverer extends JsonPathLinkDiscoverer {
 			return super.extractLink(element, rel);
 		}
 
-		Map<String, String> json = (Map<String, String>) element;
+		var json = (Map<String, String>) element;
+		var href = json.get("href");
 
-		return Link.of(json.get("href"), rel) //
+		Assert.state(href != null, "No href found in link data!");
+
+		return Link.of(href, rel) //
 				.withHreflang(json.get("hreflang")) //
 				.withMedia(json.get("media")) //
 				.withTitle(json.get("title")) //

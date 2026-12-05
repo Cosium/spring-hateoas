@@ -1,5 +1,5 @@
 /*
- * Copyright 2015-2023 the original author or authors.
+ * Copyright 2015-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -172,13 +172,13 @@ class TypeReferencesIntegrationTest {
 
 		server.expect(requestTo("/resources")).andRespond(withSuccess(RESOURCES_OF_RESOURCE_HAL, MediaTypes.HAL_JSON));
 
-		ResponseEntity<CollectionModel<EntityModel<User>>> response = template.exchange("/resources", HttpMethod.GET, null,
+		var response = template.exchange("/resources", HttpMethod.GET, null,
 				new CollectionModelType<EntityModel<User>>() {});
-		CollectionModel<EntityModel<User>> body = response.getBody();
+		var body = response.getBody();
 
 		assertThat(body.hasLink("self")).isTrue();
 
-		Collection<EntityModel<User>> nested = body.getContent();
+		var nested = body.getContent();
 
 		assertThat(nested).hasSize(1);
 		assertExpectedUserResource(nested.iterator().next());
@@ -193,13 +193,13 @@ class TypeReferencesIntegrationTest {
 		server.expect(requestTo("/resources"))
 				.andRespond(withSuccess(RESOURCES_OF_RESOURCE_COLLECTION_JSON, MediaTypes.COLLECTION_JSON));
 
-		ResponseEntity<CollectionModel<EntityModel<User>>> response = template.exchange("/resources", HttpMethod.GET, null,
+		var response = template.exchange("/resources", HttpMethod.GET, null,
 				new CollectionModelType<EntityModel<User>>() {});
-		CollectionModel<EntityModel<User>> body = response.getBody();
+		var body = response.getBody();
 
 		assertThat(body.hasLink("self")).isTrue();
 
-		Collection<EntityModel<User>> nested = body.getContent();
+		var nested = body.getContent();
 
 		assertThat(nested).hasSize(1);
 		assertExpectedUserResource(nested.iterator().next());

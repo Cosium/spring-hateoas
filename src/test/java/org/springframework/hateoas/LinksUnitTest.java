@@ -1,5 +1,5 @@
 /*
- * Copyright 2013-2023 the original author or authors.
+ * Copyright 2013-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -35,6 +35,7 @@ import org.springframework.util.StringUtils;
  *
  * @author Oliver Gierke
  * @author Greg Turnquist
+ * @author Viliam Durina
  */
 class LinksUnitTest {
 
@@ -74,8 +75,20 @@ class LinksUnitTest {
 
 	@Test
 	void skipsEmptyLinkElements() {
+		// extra commas at the end
 		assertThat(Links.parse(LINKS + ",,,")).isEqualTo(reference);
 		assertThat(Links.parse(LINKS2 + ",,,")).isEqualTo(reference2);
+
+		// extra commas inside
+		assertThat(Links.parse("<url1>;rel= \"foo\",,<url2>;rel= \"bar\"")).isEqualTo(
+				Links.of(Link.of("url1", "foo"), Link.of("url2", "bar")));
+
+		// extra commas at the beginning
+		assertThat(Links.parse(",,<url1>;rel= \"foo\"")).isEqualTo(Links.of(Link.of("url1", "foo")));
+
+		// extra commas everywhere with whitespace
+		assertThat(Links.parse(" , , <url1>;rel= \"foo\" , , <url2>;rel= \"bar\"  ,  , ")).isEqualTo(
+				Links.of(Link.of("url1", "foo"), Link.of("url2", "bar")));
 	}
 
 	@Test
@@ -282,5 +295,28 @@ class LinksUnitTest {
 	static class NamedLinks {
 		String name;
 		Links links;
+	}
+
+	@TestFactory // GH-2589
+	Stream<DynamicTest> mergeAllIsEquivalentToSuccessiveMerges() {
+
+		var initial = Links.of(Link.of("/a", "a"), Link.of("/b", "b"));
+
+		var others = List.of( //
+				Links.of(Link.of("/a", "a"), Link.of("/c", "c"), Link.of("/c", "c")), //
+				Links.of(Link.of("/a2", "a"), Link.of("/d", "d"), Link.of("/c2", "c"), Link.of("/a3", "a")), //
+				Links.NONE, //
+				Links.of(Link.of("/b", "b"), Link.of("/e", "e"), Link.of("/d", "d")));
+
+		return Stream.of(MergeMode.values()).map(mode -> DynamicTest.dynamicTest(mode.name(), () -> {
+
+			var expected = initial;
+
+			for (var other : others) {
+				expected = expected.merge(mode, other);
+			}
+
+			assertThat(initial.mergeAll(mode, others)).containsExactlyElementsOf(expected);
+		}));
 	}
 }

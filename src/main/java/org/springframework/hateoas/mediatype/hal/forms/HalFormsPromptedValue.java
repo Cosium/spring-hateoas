@@ -1,5 +1,5 @@
 /*
- * Copyright 2021-2023 the original author or authors.
+ * Copyright 2021-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,12 +15,13 @@
  */
 package org.springframework.hateoas.mediatype.hal.forms;
 
+import tools.jackson.databind.annotation.JsonSerialize;
+
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.hateoas.mediatype.MessageSourceResolvableSerializer;
 import org.springframework.util.Assert;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 
 /**
  * A value object to describe prompted values for HAL-FORMS {@code options}' {@code inline} attribute or responses of

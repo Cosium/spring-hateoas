@@ -1,5 +1,5 @@
 /*
- * Copyright 2014-2023 the original author or authors.
+ * Copyright 2014-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,14 +16,15 @@
 
 package org.springframework.hateoas.mediatype.uber;
 
+import tools.jackson.databind.annotation.JsonDeserialize;
+
 import java.util.Arrays;
 
-import org.springframework.hateoas.mediatype.uber.Jackson2UberModule.UberActionDeserializer;
+import org.jspecify.annotations.Nullable;
+import org.springframework.hateoas.mediatype.uber.UberJacksonModule.UberActionDeserializer;
 import org.springframework.http.HttpMethod;
-import org.springframework.lang.Nullable;
 
 import com.fasterxml.jackson.annotation.JsonValue;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 
 /**
  * Embodies possible actions for an {@literal UBER+JSON} representation, mapped onto {@link HttpMethod}s.

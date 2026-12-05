@@ -1,5 +1,5 @@
 /*
- * Copyright 2021-2023 the original author or authors.
+ * Copyright 2021-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,8 +18,8 @@ package org.springframework.hateoas.mediatype.hal.forms;
 import java.util.Arrays;
 import java.util.Collection;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.hateoas.Link;
-import org.springframework.lang.Nullable;
 import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
 
@@ -32,6 +32,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * Representation of HAL-FORMS {@code options} attribute.
  *
  * @author Oliver Drotbohm
+ * @author Réda Housni Alaoui
  * @see https://rwcbook.github.io/hal-forms/#options-element
  * @since 1.3
  */
@@ -44,7 +45,7 @@ public interface HalFormsOptions {
 	 * @param values must not be {@literal null}.
 	 * @return will never be {@literal null}.
 	 */
-	@SuppressWarnings("unchecked")
+	@SafeVarargs
 	public static <T> Inline inline(T... values) {
 
 		Assert.notNull(values, "Values must not be null!");
@@ -151,6 +152,7 @@ public interface HalFormsOptions {
 		 */
 		@Nullable
 		@Override
+		@JsonProperty
 		public String getPromptField() {
 			return promptField;
 		}
@@ -161,6 +163,7 @@ public interface HalFormsOptions {
 		 */
 		@Nullable
 		@Override
+		@JsonProperty
 		public String getValueField() {
 			return valueField;
 		}
@@ -171,6 +174,7 @@ public interface HalFormsOptions {
 		 */
 		@Nullable
 		@Override
+		@JsonProperty
 		public Long getMinItems() {
 			return minItems;
 		}
@@ -181,6 +185,7 @@ public interface HalFormsOptions {
 		 */
 		@Nullable
 		@Override
+		@JsonProperty
 		public Long getMaxItems() {
 			return maxItems;
 		}

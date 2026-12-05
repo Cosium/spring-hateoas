@@ -1,5 +1,5 @@
 /*
- * Copyright 2014-2023 the original author or authors.
+ * Copyright 2014-2024 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,9 +17,8 @@ package org.springframework.hateoas.server.core;
 
 import java.util.Optional;
 
-import org.springframework.hateoas.EntityModel;
+import org.jspecify.annotations.Nullable;
 import org.springframework.hateoas.LinkRelation;
-import org.springframework.lang.Nullable;
 
 /**
  * A wrapper to handle values to be embedded into a {@link EntityModel}.
