@@ -4,7 +4,7 @@
 
 	<groupId>org.springframework.hateoas</groupId>
 	<artifactId>spring-hateoas</artifactId>
-	<version>3.2.0.1.cosium-SNAPSHOT</version>
+	<version>3.2.0.1.cosium</version>
 
 	<name>Spring HATEOAS</name>
 	<url>https://github.com/spring-projects/spring-hateoas</url>
@@ -68,7 +68,7 @@
 
 	<properties>
 		<!-- Use stable timestamp (1.0 release) for reproducible builds -->
-		<project.build.outputTimestamp>2026-11-19T00:00:00Z</project.build.outputTimestamp>
+		<project.build.outputTimestamp>2026-12-10T18:19:34Z</project.build.outputTimestamp>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<source.level>17</source.level>
 		<artifactory-maven-plugin.version>3.6.2</artifactory-maven-plugin.version>
@@ -997,7 +997,7 @@
 		<url>https://github.com/spring-projects/spring-hateoas</url>
 		<connection>scm:git:git://github.com/spring-projects/spring-hateoas.git</connection>
 		<developerConnection>scm:git:ssh://git@github.com:spring-projects/spring-hateoas.git</developerConnection>
-		<tag>3.2.0-M2</tag>
+		<tag>3.2.0.1.cosium</tag>
 	</scm>
 
 	<repositories>
